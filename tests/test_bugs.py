@@ -35,7 +35,6 @@ def test_jpeg_without_jfif_header(web, tmp_path):
     assert names(tmp_path / "x") == ["Image_0001.jpg"]
 
 
-@pytest.mark.xfail(strict=True, reason="endless loop when Bing repeats the same links")
 def test_stops_when_no_new_links(web, tmp_path):
     web.pages = [[web.add("https://example.com/a.jpg")]]
     downloader.download("x", limit=5, output_dir=tmp_path)

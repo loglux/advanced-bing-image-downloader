@@ -39,6 +39,7 @@ def download(
     file_type=None,
     verbose=True,
     label_filename=False,
+    max_stale_pages=20,
 ):
     adult = "off" if adult_filter_off else "on"
     name = safe_name(label)
@@ -59,7 +60,9 @@ def download(
     image_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"[%] Downloading Images to {str(image_dir.absolute())}")
-    bing = Bing(label, limit, image_dir, adult, timeout, filter, size, verbose, prefix)
+    bing = Bing(
+        label, limit, image_dir, adult, timeout, filter, size, verbose, prefix, max_stale_pages
+    )
     bing.run(file_type, resize_dim)
 
 

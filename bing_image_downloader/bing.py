@@ -51,6 +51,7 @@ class Bing:
         size="",
         verbose=True,
         prefix="Image",
+        max_stale_pages=20,
     ):
         self.download_count = 0
         self.label = label
@@ -61,6 +62,9 @@ class Bing:
         self.seen = set()
         self.size = size
         self.prefix = prefix
+        if max_stale_pages < 1:
+            raise ValueError("max_stale_pages must be at least 1")
+        self.max_stale_pages = max_stale_pages
         assert type(limit) == int, "limit must be integer"
         self.limit = limit
         assert type(timeout) == int, "timeout must be integer"
@@ -165,6 +169,7 @@ class Bing:
             print(f"[!] Issue getting: {link}\n[!] Error:: {e}")
 
     def run(self, file_types=None, resize_dim=None):
+        stale_pages = 0
         while self.download_count < self.limit:
             if self.verbose:
                 print(f"\n\n[!!]Indexing page: {self.page_counter + 1}\n")
@@ -194,6 +199,12 @@ class Bing:
             if self.verbose:
                 print(f"[%] Indexed {len(links)} Images on Page {self.page_counter + 1}.")
                 print("\n===============================================\n")
+
+            # Bing often repeats the same links, but new ones can show up many requests later.
+            stale_pages = 0 if set(links) - self.seen else stale_pages + 1
+            if stale_pages >= self.max_stale_pages:
+                print(f"[%] No new links in {stale_pages} pages, stopping.")
+                break
 
             for link in links:
                 if self.download_count < self.limit and link not in self.seen:
