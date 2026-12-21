@@ -37,6 +37,7 @@ def download(
     verbose=True,
     label_filename=False,
     max_stale_pages=20,
+    workers=8,
 ):
     adult = "off" if adult_filter_off else "on"
     name = safe_name(label)
@@ -58,6 +59,16 @@ def download(
 
     print(f"[%] Downloading Images to {str(image_dir.absolute())}")
     bing = Bing(
-        label, limit, image_dir, adult, timeout, filter, size, verbose, prefix, max_stale_pages
+        label,
+        limit,
+        image_dir,
+        adult,
+        timeout,
+        filter,
+        size,
+        verbose,
+        prefix,
+        max_stale_pages,
+        workers,
     )
     bing.run(file_type, resize_dim)

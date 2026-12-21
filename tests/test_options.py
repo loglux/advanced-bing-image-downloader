@@ -1,3 +1,6 @@
+import threading
+import urllib.request
+
 import pytest
 from conftest import image_bytes
 from PIL import Image
@@ -21,9 +24,11 @@ def test_late_new_links_are_picked_up(web, tmp_path):
     assert len(list((tmp_path / "x").iterdir())) == 2
 
 
-@pytest.mark.parametrize("kwargs", [{"file_type": "jpg,docx"}, {"max_stale_pages": 0}])
+@pytest.mark.parametrize(
+    "kwargs", [{"file_type": "jpg,docx"}, {"max_stale_pages": 0}, {"workers": 0}]
+)
 def test_invalid_options_are_rejected(web, tmp_path, kwargs):
-    with pytest.raises(ValueError, match="file types|max_stale_pages"):
+    with pytest.raises(ValueError, match="file types|max_stale_pages|workers"):
         package.download("x", output_dir=tmp_path, **kwargs)
     assert web.page_requests == []
 
@@ -34,3 +39,35 @@ def test_resize_keeps_format(web, tmp_path, fmt, mode):
     package.download("x", limit=1, output_dir=tmp_path, resize_dim=(5, 4))
     with Image.open(tmp_path / "x" / f"Image_0001.{fmt.lower()}") as image:
         assert (image.format, image.size) == (fmt, (5, 4))
+
+
+def test_downloads_run_in_parallel(web, tmp_path, monkeypatch):
+    urls = [web.add(f"https://example.com/{i}.jpg") for i in range(4)]
+    web.pages = [urls]
+    barrier = threading.Barrier(4, timeout=5)
+    fake = urllib.request.urlopen
+
+    def urlopen(request, data=None, timeout=None):
+        if request.full_url in urls:
+            barrier.wait()  # breaks unless four requests are in flight together
+        return fake(request, data, timeout)
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    package.download("x", limit=4, output_dir=tmp_path, workers=4)
+    saved = [(tmp_path / "x" / f"Image_{i:04}.jpg").read_bytes() for i in range(1, 5)]
+    assert saved == [web.files[url] for url in urls]  # numbered in Bing's order
+
+
+@pytest.mark.parametrize("workers", [1, 8])
+def test_requests_no_more_images_than_needed(web, tmp_path, monkeypatch, workers):
+    web.pages = [[web.add(f"https://example.com/{i}.jpg") for i in range(20)]]
+    fake = urllib.request.urlopen
+    requested = []
+
+    def urlopen(request, data=None, timeout=None):
+        requested.append(request.full_url)
+        return fake(request, data, timeout)
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    package.download("x", limit=3, output_dir=tmp_path, workers=workers)
+    assert len(requested) == 1 + 3  # the result page and three images

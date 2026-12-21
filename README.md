@@ -53,6 +53,7 @@ This creates `dataset/grizzly bear/Image_0001.jpg` and so on.
 | `file_type` | `None` (any) | `"jpg,png"` or a list; `jpg`, `png`, `gif`, `bmp`, `webp`, `tiff` |
 | `verbose` | `True` | Print progress |
 | `label_filename` | `False` | Save `grizzly_bear_0001.jpg` directly into `output_dir` |
+| `workers` | `8` | Images downloaded at the same time |
 | `max_stale_pages` | `20` | Give up after this many result pages in a row with no new links |
 
 ## How many images you can get
