@@ -1,6 +1,7 @@
 # Advanced Bing Image Downloader
 
 [![CI](https://github.com/loglux/advanced-bing-image-downloader/actions/workflows/ci.yml/badge.svg)](https://github.com/loglux/advanced-bing-image-downloader/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/advanced-bing-image-downloader)](https://pypi.org/project/advanced-bing-image-downloader/)
 
 Download images from Bing in bulk, for example to prepare a dataset. Images can be filtered by
 size, style and file type, resized while downloading, and named after the search label.
@@ -17,7 +18,7 @@ Please do not download or use any image in violation of its copyright terms.
 Python 3.10 or newer.
 
 ```bash
-pip install git+https://github.com/loglux/advanced-bing-image-downloader.git
+pip install advanced-bing-image-downloader
 ```
 
 ## Usage
