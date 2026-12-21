@@ -1,4 +1,4 @@
-import imghdr
+import io
 import posixpath
 import re
 import urllib.error
@@ -14,6 +14,28 @@ Modified By: Loglux
 Updated save_image function: Now it includes exception handling for HTTPError and URLError.
 Added features: Resizing, file types, size filters, and label_filename
 """
+
+
+# Pillow format name -> file extension
+EXTENSIONS = {
+    "JPEG": "jpg",
+    "MPO": "jpg",
+    "PNG": "png",
+    "GIF": "gif",
+    "BMP": "bmp",
+    "WEBP": "webp",
+    "TIFF": "tiff",
+}
+
+
+def detect_format(data):
+    """Return the Pillow format name of a complete, supported image, else None."""
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            image.load()
+            return image.format if image.format in EXTENSIONS else None
+    except Exception:
+        return None
 
 
 class Bing:
@@ -83,7 +105,7 @@ class Bing:
         else:
             # If there were no errors, then proceed to saving the image
             image = response.read()
-            if not imghdr.what(None, image):
+            if not detect_format(image):
                 print(f"[Error]Invalid image, not saving {link}\n")
                 raise ValueError(f"Invalid image, not saving {link}\n")
             with open(str(file_path), "wb") as f:

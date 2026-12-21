@@ -29,7 +29,6 @@ def test_label_cannot_leave_output_dir(web, tmp_path):
     assert names(tmp_path) == ["data"]
 
 
-@pytest.mark.xfail(reason="imghdr rejects JPEG without a JFIF or Exif header")
 def test_jpeg_without_jfif_header(web, tmp_path):
     data = image_bytes()
     start = data.index(b"\xff\xdb")  # drop the APP0 segment, as many CDNs do
