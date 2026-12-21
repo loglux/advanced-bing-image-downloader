@@ -76,7 +76,6 @@ def test_failed_resize_leaves_nothing(web, tmp_path):
     assert names(tmp_path / "x") == []
 
 
-@pytest.mark.xfail(strict=True, reason="page request has no timeout")
 def test_page_request_has_timeout(web, tmp_path):
     web.pages = [[web.add("https://example.com/a.jpg")]]
     downloader.download("x", limit=1, output_dir=tmp_path, timeout=7)
@@ -90,7 +89,6 @@ def test_page_request_has_timeout(web, tmp_path):
         ("https://example.com/caf\u00e9 1.jpg", "https://example.com/caf%C3%A9%201.jpg"),
     ],
 )
-@pytest.mark.xfail(strict=True, reason="links are used raw")
 def test_link_is_decoded_and_encoded(web, tmp_path, link, requested):
     web.add(requested)
     web.pages = [[link]]
@@ -98,9 +96,8 @@ def test_link_is_decoded_and_encoded(web, tmp_path, link, requested):
     assert names(tmp_path / "x") == ["Image_0001.jpg"]
 
 
-@pytest.mark.xfail(strict=True, reason="file:// links are opened")
 def test_only_web_links_are_opened(web, tmp_path):
     local = web.add("file:///etc/photo.jpg")
-    web.pages = [[local]]
+    web.pages = [[local, web.add("https://example.com/b.jpg")]]
     downloader.download("x", limit=1, output_dir=tmp_path)
-    assert names(tmp_path / "x") == []
+    assert (tmp_path / "x" / "Image_0001.jpg").read_bytes() == web.files[web.pages[0][1]]

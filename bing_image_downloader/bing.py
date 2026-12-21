@@ -1,3 +1,4 @@
+import html
 import io
 import posixpath
 import re
@@ -90,7 +91,15 @@ class Bing:
         else:
             return ""
 
+    @staticmethod
+    def clean_link(link):
+        """Turn a link as found in the page HTML into a URL that urllib accepts."""
+        link = html.unescape(link)
+        return urllib.parse.quote(link, safe=":/?#[]@!$&'()*+,;=%-._~")
+
     def save_image(self, link, file_path, resize_dim=None):
+        if urllib.parse.urlsplit(link).scheme not in ("http", "https"):
+            raise ValueError(f"Not a web link: {link}")
         try:
             request = urllib.request.Request(link, None, self.headers)
             response = urllib.request.urlopen(request, timeout=self.timeout)
@@ -179,12 +188,13 @@ class Bing:
             if self.size:
                 request_url += f"+filterui:imagesize-{self.size}"
             request = urllib.request.Request(request_url, None, headers=self.headers)
-            response = urllib.request.urlopen(request)
-            html = response.read().decode("utf8")
-            if html == "":
+            response = urllib.request.urlopen(request, timeout=self.timeout)
+            page = response.read().decode("utf8", errors="replace")
+            if page == "":
                 print("[%] No more images are available")
                 break
-            links = re.findall("murl&quot;:&quot;(.*?)&quot;", html)
+            links = re.findall("murl&quot;:&quot;(.*?)&quot;", page)
+            links = [self.clean_link(link) for link in links]
             if self.verbose:
                 print(f"[%] Indexed {len(links)} Images on Page {self.page_counter + 1}.")
                 print("\n===============================================\n")
