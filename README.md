@@ -10,6 +10,8 @@ Based on [bing_image_downloader](https://github.com/gurugaurav/bing_image_downlo
 
 Please do not download or use any image in violation of its copyright terms.
 
+![The advanced-bing command downloading six images](https://raw.githubusercontent.com/loglux/advanced-bing-image-downloader/master/docs/images/command-line.png)
+
 ## Installation
 
 Python 3.10 or newer.
@@ -64,6 +66,10 @@ This creates `dataset/grizzly bear/Image_0001.jpg` and so on.
 
 `download()` returns the list of files it saved.
 
+## Resizing
+
+![The same drawing resized with stretch, crop and pad](https://raw.githubusercontent.com/loglux/advanced-bing-image-downloader/master/docs/images/resize-modes.png)
+
 ## A dataset from several searches
 
 ```python
@@ -88,8 +94,13 @@ a picture; `sources.csv` tells you where it came from.
 
 ```bash
 advanced-bing "grizzly bear" --limit 30 --size large --resize 224x224 --resize-mode crop
-advanced-bing --help
+advanced-bing "grizzly" -q "grizzly bear" -q "grizzly cub" --license share --sources
+python -m advanced_bing_image_downloader --help
 ```
+
+The options follow the parameters above: `-n` for `limit`, `-o` for `output_dir`, `-q` for
+`queries`, `--type` for `file_type`, `--resize 224x224`, `--min-size 400x400`, `--similar 4`,
+`--adult-filter` and `--quiet`. The exit code is `1` when nothing was saved.
 
 Messages go through the `logging` logger `advanced_bing_image_downloader`. If your program has not
 configured logging, progress is printed to stdout; `verbose=False` turns it off.
@@ -127,4 +138,8 @@ pytest --cov          # offline
 pytest -m live        # talks to Bing
 ```
 
-Publishing a GitHub release runs the checks and uploads to PyPI.
+Run the live tests before a release: they notice when Bing changes its pages or starts treating
+the User-Agent in `bing.py` as outdated. Publishing a GitHub release runs the checks and uploads
+to PyPI.
+
+Changes are listed in [CHANGELOG.md](https://github.com/loglux/advanced-bing-image-downloader/blob/master/CHANGELOG.md).
