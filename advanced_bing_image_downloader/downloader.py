@@ -1,8 +1,15 @@
+"""The download() function: folders, clean-up and console output."""
+
+import contextlib
+import csv
+import logging
 import re
 import shutil
+import sys
 from pathlib import Path
 
-from .bing import Bing, normalise_types
+from .bing import SOURCES_FILE, Bing, logger
+from .images import normalise_types
 
 
 def safe_name(label):
@@ -22,6 +29,31 @@ def remove_label_files(folder, prefix):
         if path.is_file() and own.fullmatch(path.name):
             path.unlink()
 
+    sources = folder / SOURCES_FILE
+    if sources.is_file():
+        with open(sources, newline="", encoding="utf-8") as f:
+            rows = [row for row in csv.reader(f) if not (row and own.fullmatch(row[0]))]
+        with open(sources, "w", newline="", encoding="utf-8") as f:
+            csv.writer(f).writerows(rows)
+
+
+@contextlib.contextmanager
+def console_output(verbose):
+    """Show progress on stdout when the application has not set up logging itself."""
+    if not verbose or logger.hasHandlers():
+        yield
+        return
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    level = logger.level
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    try:
+        yield
+    finally:
+        logger.removeHandler(handler)
+        logger.setLevel(level)
+
 
 def download(
     label,
@@ -38,10 +70,15 @@ def download(
     label_filename=False,
     max_stale_pages=3,
     workers=8,
+    queries=None,
+    license=None,
+    min_size=None,
+    resize_mode="stretch",
+    similar_distance=None,
+    save_sources=False,
 ):
-    adult = "off" if adult_filter_off else "on"
+    """Download up to limit new images for label and return the paths of the saved files."""
     name = safe_name(label)
-
     if label_filename:
         # Files of all labels share output_dir, so only this label's files may be replaced.
         image_dir = Path(output_dir).absolute()
@@ -55,7 +92,7 @@ def download(
         label,
         limit,
         image_dir,
-        adult,
+        "off" if adult_filter_off else "on",
         timeout,
         filter,
         size,
@@ -63,6 +100,12 @@ def download(
         prefix,
         max_stale_pages,
         workers,
+        queries=queries,
+        license=license,
+        min_size=min_size,
+        resize_mode=resize_mode,
+        similar_distance=similar_distance,
+        save_sources=save_sources,
     )
     file_types = normalise_types(file_type)
 
@@ -73,5 +116,6 @@ def download(
             shutil.rmtree(image_dir)
     image_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"[%] Downloading Images to {str(image_dir.absolute())}")
-    bing.run(file_types, resize_dim)
+    with console_output(verbose):
+        bing.info("Downloading images to %s", image_dir)
+        return bing.run(file_types, resize_dim)
