@@ -63,6 +63,13 @@ def detect_format(data):
         return None
 
 
+USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+)
+PAGE_SIZE = 35
+
+
 class Bing:
     def __init__(
         self,
@@ -75,7 +82,7 @@ class Bing:
         size="",
         verbose=True,
         prefix="Image",
-        max_stale_pages=20,
+        max_stale_pages=3,
         workers=8,
     ):
         self.download_count = 0
@@ -100,15 +107,13 @@ class Bing:
         assert isinstance(timeout, int), "timeout must be integer"
         self.timeout = timeout
         self.page_counter = 0
+        self.offset = 1  # position of the first result of the next page
         self.headers = {
-            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) "
-            "AppleWebKit/537.11 (KHTML, like Gecko) "
-            "Chrome/23.0.1271.64 Safari/537.11",
+            # Bing gives outdated browsers one page of results and ignores all filters.
+            "User-Agent": USER_AGENT,
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Charset": "ISO-8859-1,utf-8;q=0.7,*;q=0.3",
-            "Accept-Encoding": "none",
-            "Accept-Language": "en-US,en;q=0.8",
-            "Connection": "keep-alive",
+            "Accept-Encoding": "identity",
+            "Accept-Language": "en-US,en;q=0.9",
         }
 
     def get_filter(self, shorthand):
@@ -204,9 +209,9 @@ class Bing:
                     "https://www.bing.com/images/async?q="
                     + urllib.parse.quote_plus(self.label)
                     + "&first="
-                    + str(self.page_counter)
+                    + str(self.offset)
                     + "&count="
-                    + str(self.limit)
+                    + str(PAGE_SIZE)
                     + "&adlt="
                     + self.adult
                     + "&qft="
@@ -226,7 +231,7 @@ class Bing:
                     print(f"[%] Indexed {len(links)} Images on Page {self.page_counter + 1}.")
                     print("\n===============================================\n")
 
-                # Bing often repeats the same links, but new ones can show up many requests later.
+                # Past the last result Bing repeats links it has already sent.
                 stale_pages = 0 if set(links) - self.seen else stale_pages + 1
                 if stale_pages >= self.max_stale_pages:
                     print(f"[%] No new links in {stale_pages} pages, stopping.")
@@ -236,4 +241,5 @@ class Bing:
                 self.download_images(pool, new_links, resize_dim, file_types)
 
                 self.page_counter += 1
+                self.offset += len(links)
         print(f"\n\n[%] Done. Downloaded {self.download_count} images.")
