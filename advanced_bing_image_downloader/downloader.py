@@ -8,7 +8,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from .bing import SOURCES_FILE, Bing, logger
+from .bing import DATASET_FILE, DATASET_HEADER, SOURCES_FILE, Bing, logger
 from .images import normalise_types
 
 
@@ -18,6 +18,24 @@ def safe_name(label):
     if not name:
         raise ValueError(f"Label cannot be used as a file name: {label!r}")
     return name
+
+
+def read_rows(path):
+    with open(path, newline="", encoding="utf-8") as f:
+        return list(csv.reader(f))
+
+
+def write_rows(path, rows):
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        csv.writer(f).writerows(rows)
+
+
+def is_our_dataset(path):
+    """True for a dataset.csv written by this package; other files are never changed."""
+    try:
+        return read_rows(path)[:1] == [list(DATASET_HEADER)]
+    except (OSError, UnicodeDecodeError, csv.Error):
+        return False
 
 
 def remove_label_files(folder, prefix):
@@ -31,10 +49,7 @@ def remove_label_files(folder, prefix):
 
     sources = folder / SOURCES_FILE
     if sources.is_file():
-        with open(sources, newline="", encoding="utf-8") as f:
-            rows = [row for row in csv.reader(f) if not (row and own.fullmatch(row[0]))]
-        with open(sources, "w", newline="", encoding="utf-8") as f:
-            csv.writer(f).writerows(rows)
+        write_rows(sources, [r for r in read_rows(sources) if not (r and own.fullmatch(r[0]))])
 
 
 @contextlib.contextmanager
@@ -76,6 +91,7 @@ def download(
     resize_mode="stretch",
     similar_distance=None,
     save_sources=False,
+    save_dataset=False,
 ):
     """Download up to limit new images for label and return the paths of the saved files."""
     name = safe_name(label)
@@ -86,6 +102,10 @@ def download(
     else:
         image_dir = Path(output_dir, name).absolute()
         prefix = "Image"
+
+    dataset_file = Path(output_dir).absolute() / DATASET_FILE
+    if save_dataset and dataset_file.exists() and not is_our_dataset(dataset_file):
+        raise ValueError(f"{dataset_file} exists and was not written by this package")
 
     # Check every option before anything is removed.
     bing = Bing(
@@ -106,6 +126,7 @@ def download(
         resize_mode=resize_mode,
         similar_distance=similar_distance,
         save_sources=save_sources,
+        dataset_file=dataset_file if save_dataset else None,
     )
     file_types = normalise_types(file_type)
 
@@ -114,6 +135,14 @@ def download(
             remove_label_files(image_dir, prefix)
         else:
             shutil.rmtree(image_dir)
+    if force_replace and is_our_dataset(dataset_file):
+        # Forget the files of this label: "name/..." in its folder, or "prefix_0001.ext".
+        if label_filename:
+            listed = re.compile(re.escape(prefix) + r"_\d{4,}\.\w+")
+        else:
+            listed = re.compile(re.escape(name) + "/.*")
+        rows = [r for r in read_rows(dataset_file) if not (r and listed.fullmatch(r[0]))]
+        write_rows(dataset_file, rows)
     image_dir.mkdir(parents=True, exist_ok=True)
 
     with console_output(verbose):

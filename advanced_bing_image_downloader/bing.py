@@ -50,6 +50,17 @@ LICENSES = {
 }
 SOURCES_FILE = "sources.csv"
 SOURCES_HEADER = ("file", "query", "url")
+DATASET_FILE = "dataset.csv"
+DATASET_HEADER = ("file", "label", "query", "url")
+
+
+def append_row(path, header, row):
+    new = not path.exists()
+    with open(path, "a", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        if new:
+            writer.writerow(header)
+        writer.writerow(row)
 
 
 def is_size(value):
@@ -76,6 +87,7 @@ class Bing:
         resize_mode="stretch",
         similar_distance=None,
         save_sources=False,
+        dataset_file=None,
     ):
         assert isinstance(limit, int), "limit must be integer"
         assert isinstance(timeout, int), "timeout must be integer"
@@ -113,6 +125,7 @@ class Bing:
         self.resize_mode = resize_mode
         self.similar_distance = similar_distance
         self.save_sources = save_sources
+        self.dataset_file = dataset_file
         self.headers = {
             # Bing gives outdated browsers one page of results and ignores all filters.
             "User-Agent": USER_AGENT,
@@ -214,17 +227,12 @@ class Bing:
         self.next_number += 1
         self.saved.append(path)
         if self.save_sources:
-            self.record_source(path.name, query, link)
+            sources = self.output_dir.joinpath(SOURCES_FILE)
+            append_row(sources, SOURCES_HEADER, (path.name, query, link))
+        if self.dataset_file:
+            relative = path.relative_to(self.dataset_file.parent).as_posix()
+            append_row(self.dataset_file, DATASET_HEADER, (relative, self.label, query, link))
         self.info("Saved %s", path.name)
-
-    def record_source(self, file_name, query, link):
-        sources = self.output_dir.joinpath(SOURCES_FILE)
-        new = not sources.exists()
-        with open(sources, "a", newline="", encoding="utf-8") as f:
-            writer = csv.writer(f)
-            if new:
-                writer.writerow(SOURCES_HEADER)
-            writer.writerow((file_name, query, link))
 
     def download_images(self, pool, query, links, resize_dim=None, file_types=None):
         """Fetch in parallel, save in the order given, never fetch more than still needed."""

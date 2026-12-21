@@ -63,6 +63,7 @@ This creates `dataset/grizzly bear/Image_0001.jpg` and so on.
 | `resize_mode` | `"stretch"` | `stretch` distorts, `crop` cuts the edges, `pad` adds bars |
 | `similar_distance` | `None` | Skip near copies; `0` to `64`, try `4` |
 | `save_sources` | `False` | Record file, query and URL in `sources.csv` |
+| `save_dataset` | `False` | List every image and its label in `output_dir/dataset.csv` |
 | `max_stale_pages` | `3` | Give up after this many result pages in a row with no new links |
 
 `download()` returns the list of files it saved.
@@ -91,6 +92,26 @@ print(len(saved))
 The `license` filter relies on how Bing classifies each image. Check the source before you reuse
 a picture; `sources.csv` tells you where it came from.
 
+## One file for the whole dataset
+
+```python
+for label in ["grizzly bear", "black bear", "teddy bear"]:
+    download(label, limit=100, output_dir="bears", save_dataset=True)
+```
+
+`bears/dataset.csv` then has a row for every image:
+
+```text
+file,label,query,url
+grizzly bear/Image_0001.jpg,grizzly bear,grizzly bear,https://...
+```
+
+It loads directly with pandas, or with fastai:
+`ImageDataLoaders.from_csv("bears", csv_fname="dataset.csv", item_tfms=Resize(224))`.
+
+Rows are added as images are saved, so earlier downloads made without `save_dataset` are not
+listed, and files you delete by hand stay in the list. `force_replace` removes the label's rows.
+
 ## Command line
 
 ```bash
@@ -101,7 +122,7 @@ python -m advanced_bing_image_downloader --help
 
 The options follow the parameters above: `-n` for `limit`, `-o` for `output_dir`, `-q` for
 `queries`, `--type` for `file_type`, `--resize 224x224`, `--min-size 400x400`, `--similar 4`,
-`--adult-filter` and `--quiet`. The exit code is `1` when nothing was saved.
+`--dataset-file` for `save_dataset`, `--adult-filter` and `--quiet`. The exit code is `1` when nothing was saved.
 
 Messages go through the `logging` logger `advanced_bing_image_downloader`. If your program has not
 configured logging, progress is printed to stdout; `verbose=False` turns it off.

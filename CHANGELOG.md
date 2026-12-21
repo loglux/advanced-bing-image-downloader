@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0 (2026-12-21)
+
+### Added
+- `dataset.csv`: one list of every image and its label in `output_dir` (`save_dataset`,
+  `--dataset-file`).
+
 ## 2.1.0 (2026-12-21)
 
 The first release as `advanced-bing-image-downloader`. It continues `bing-image-downloader-ext`
