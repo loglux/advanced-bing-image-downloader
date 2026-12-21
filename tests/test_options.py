@@ -1,3 +1,4 @@
+import re
 import threading
 import urllib.request
 
@@ -71,3 +72,13 @@ def test_requests_no_more_images_than_needed(web, tmp_path, monkeypatch, workers
     monkeypatch.setattr(urllib.request, "urlopen", urlopen)
     package.download("x", limit=3, output_dir=tmp_path, workers=workers)
     assert len(requested) == 1 + 3  # the result page and three images
+
+
+def test_next_page_starts_after_the_results_already_seen(web, tmp_path):
+    web.pages = [
+        [web.add("https://example.com/a.jpg"), web.add("https://example.com/b.jpg")],
+        [web.add("https://example.com/c.jpg")],
+    ]
+    package.download("x", limit=3, output_dir=tmp_path)
+    offsets = [re.search(r"first=(\d+)", url)[1] for url in web.page_requests]
+    assert offsets == ["1", "3"]

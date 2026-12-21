@@ -36,7 +36,7 @@ def download(
     file_type=None,
     verbose=True,
     label_filename=False,
-    max_stale_pages=20,
+    max_stale_pages=3,
     workers=8,
 ):
     adult = "off" if adult_filter_off else "on"

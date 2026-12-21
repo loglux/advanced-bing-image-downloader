@@ -54,13 +54,13 @@ This creates `dataset/grizzly bear/Image_0001.jpg` and so on.
 | `verbose` | `True` | Print progress |
 | `label_filename` | `False` | Save `grizzly_bear_0001.jpg` directly into `output_dir` |
 | `workers` | `8` | Images downloaded at the same time |
-| `max_stale_pages` | `20` | Give up after this many result pages in a row with no new links |
+| `max_stale_pages` | `3` | Give up after this many result pages in a row with no new links |
 
 ## How many images you can get
 
-Bing usually repeats the same 35 or so links, and new ones may appear only after hundreds of
-requests. With the default `max_stale_pages` expect about 30 images per query. A larger value can
-find more at the cost of many requests. Several different queries work better.
+A single query usually has a few hundred results. Downloading stops at `limit`, or earlier when
+`max_stale_pages` result pages in a row bring nothing new. For larger datasets use several
+different queries.
 
 ## Moving from `bing-image-downloader-ext`
 
@@ -72,6 +72,7 @@ Change `from bing_image_downloader import downloader` and `downloader.download(.
 `from advanced_bing_image_downloader import download` and `download(...)`.
 The earlier parameters are unchanged. What behaves differently:
 
+- `filter` and `size` now take effect; before, Bing ignored them.
 - Running again adds new images instead of overwriting; identical images are skipped.
 - `force_replace` with `label_filename=True` removes only that label's images.
 - The file extension and `file_type` follow the image content, not the URL.
