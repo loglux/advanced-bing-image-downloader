@@ -42,17 +42,19 @@ from bing_image_downloader import downloader
 search_queries = ["grizzly bear", "black bear", "teddy bear"]
 
 for query in search_queries:
-    downloader.download(query,
-                        limit=100,
-                        output_dir='dataset',
-                        adult_filter_off=True,
-                        force_replace=False,
-                        timeout=5,
-                        verbose=True,
-                        size="medium",
-                        resize_dim=(224, 224),
-                        file_type='jpg,png',
-                        label_filename=False)
+    downloader.download(
+        query,
+        limit=100,
+        output_dir="dataset",
+        adult_filter_off=True,
+        force_replace=False,
+        timeout=5,
+        verbose=True,
+        size="medium",
+        resize_dim=(224, 224),
+        file_type="jpg,png",
+        label_filename=False,
+    )
 ```
 ### Parameters
 `query_string` : String to be searched.<br />
