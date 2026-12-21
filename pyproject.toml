@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "advanced-bing-image-downloader"
+dynamic = ["version"]
+description = "Bulk image downloader for Bing with resizing, size filters and file type filters"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Loglux" }]
+requires-python = ">=3.10"
+dependencies = ["Pillow>=9.1"]
+classifiers = [
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Operating System :: OS Independent",
+]
+keywords = ["bing", "images", "scraping", "image download", "dataset"]
+
+[project.optional-dependencies]
+dev = ["build", "mypy", "pre-commit", "pytest", "pytest-cov", "ruff", "twine"]
+
+[project.urls]
+Repository = "https://github.com/loglux/advanced-bing-image-downloader"
+
+[tool.setuptools]
+packages = ["advanced_bing_image_downloader"]
+
+[tool.setuptools.dynamic]
+version = { attr = "advanced_bing_image_downloader.__version__" }
+
+[tool.setuptools.package-data]
+advanced_bing_image_downloader = ["py.typed"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "PT"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-m 'not live' --strict-markers"
+markers = ["live: talks to the real Bing (run with: pytest -m live)"]
+
+[tool.coverage.run]
+source_pkgs = ["advanced_bing_image_downloader"]
+branch = true
+
+[tool.mypy]
+files = ["advanced_bing_image_downloader", "tests"]
