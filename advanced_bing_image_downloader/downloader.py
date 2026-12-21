@@ -2,10 +2,7 @@ import re
 import shutil
 from pathlib import Path
 
-try:
-    from bing import Bing
-except ImportError:  # Python 3
-    from .bing import Bing
+from .bing import Bing
 
 
 def safe_name(label):
@@ -64,7 +61,3 @@ def download(
         label, limit, image_dir, adult, timeout, filter, size, verbose, prefix, max_stale_pages
     )
     bing.run(file_type, resize_dim)
-
-
-if __name__ == "__main__":
-    download("dog", output_dir="dataset", limit=10, timeout=5, resize_dim=(224, 224))

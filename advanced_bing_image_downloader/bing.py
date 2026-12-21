@@ -1,3 +1,8 @@
+"""Search Bing Images and save the results.
+
+Based on bing_image_downloader by Guru Prasad (https://github.com/gurugaurav/bing_image_downloader).
+"""
+
 import hashlib
 import html
 import io
@@ -6,15 +11,6 @@ import urllib.parse
 import urllib.request
 
 from PIL import Image
-
-"""
-Forked version of Python API to download images from Bing.
-Original Author: Guru Prasad (g.gaurav541@gmail.com)
-Modified By: Loglux
-Updated save_image function: Now it includes exception handling for HTTPError and URLError.
-Added features: Resizing, file types, size filters, and label_filename
-"""
-
 
 # Pillow format name -> file extension
 EXTENSIONS = {
@@ -94,9 +90,9 @@ class Bing:
         if max_stale_pages < 1:
             raise ValueError("max_stale_pages must be at least 1")
         self.max_stale_pages = max_stale_pages
-        assert type(limit) == int, "limit must be integer"
+        assert isinstance(limit, int), "limit must be integer"
         self.limit = limit
-        assert type(timeout) == int, "timeout must be integer"
+        assert isinstance(timeout, int), "timeout must be integer"
         self.timeout = timeout
         self.page_counter = 0
         self.headers = {

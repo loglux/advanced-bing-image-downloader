@@ -1,78 +1,90 @@
-# Forked Bing Image Downloader
-## Overview
-This is a forked version of Bing Image Downloader with additional features. This Python library allows you to download a bulk of images from Bing.com. The inspiration for this fork came from the book [Deep Learning for Coders with Fastai and PyTorch](https://course.fast.ai/Resources/book.html), aiming to create a free tool for preparing datasets.
+# Advanced Bing Image Downloader
 
-### New Features
-- `size`: (optional, default is "") Size of image, choose from [small, medium, large, wallpaper].
-- `resize_dim`: (optional, default is `None`) Resize the image to given dimensions, e.g., (256, 256).
-- `file_types`: (optional, default is `None` which means all types) Choose from 'jpg', 'png', 'gif', 'bmp'.
-- `label_filename`: Using the image's label as its filename.
+[![CI](https://github.com/loglux/advanced-bing-image-downloader/actions/workflows/ci.yml/badge.svg)](https://github.com/loglux/advanced-bing-image-downloader/actions/workflows/ci.yml)
 
-### Disclaimer
-This program lets you download tons of images from Bing.
-Please do not download or use any image that violates its copyright terms. 
+Download images from Bing in bulk, for example to prepare a dataset. Images can be filtered by
+size, style and file type, resized while downloading, and named after the search label.
 
-### Installation <br />
+Based on [bing_image_downloader](https://github.com/gurugaurav/bing_image_downloader) by Guru Prasad. The idea of the extensions came from
+[Deep Learning for Coders with Fastai and PyTorch](https://course.fast.ai/Resources/book.html).
 
-#### Variant 1: From PyPI
+Please do not download or use any image in violation of its copyright terms.
 
-First, uninstall the original bing_image_donwloader if installed:
+## Installation
+
+Python 3.10 or newer.
+
 ```bash
-pip uninstall bing_image_downloader -y
-````
-Then install the forked version:
-```bash
-pip install bing-image-downloader-ext
+pip install git+https://github.com/loglux/advanced-bing-image-downloader.git
 ```
-#### Variant 2: From GitHub
-```bash
-pip install git+https://github.com/loglux/bing_image_downloader.git
-```
-or 
-```bash
-git clone https://github.com/loglux/bing_image_downloader
-cd bing_image_downloader
-pip install .
-```
-### Usage <br />
+
+## Usage
 
 ```python
-from bing_image_downloader import downloader
+from advanced_bing_image_downloader import download
 
-search_queries = ["grizzly bear", "black bear", "teddy bear"]
-
-for query in search_queries:
-    downloader.download(
-        query,
-        limit=100,
+for label in ["grizzly bear", "black bear", "teddy bear"]:
+    download(
+        label,
+        limit=30,
         output_dir="dataset",
-        adult_filter_off=True,
-        force_replace=False,
-        timeout=5,
-        verbose=True,
         size="medium",
         resize_dim=(224, 224),
         file_type="jpg,png",
-        label_filename=False,
+        timeout=10,
     )
 ```
-### Parameters
-`query_string` : String to be searched.<br />
-`limit` : (optional, default is 100) Number of images to download.<br />
-`output_dir` : (optional, default is 'dataset') Name of output dir.<br />
-`adult_filter_off` : (optional, default is True) Enable of disable adult filteration.<br />
-`force_replace` : (optional, default is False) Delete folder if present and start a fresh download.<br />
-`timeout` : (optional, default is 60) timeout for connection in seconds.<br />
-`filter` : (optional, default is "") filter, choose from [line, photo, clipart, gif, transparent]<br />
-`verbose` : (optional, default is True) Enable downloaded message.<br />
-- `size`: (optional, default is "") Size of image, choose from [small, medium, large, wallpaper].
-- `resize_dim`: (optional, default is `None`) Resize the image to given dimensions, e.g., (256, 256).
-- `file_type`: (optional, default is `None` which means all types) Choose from 'jpg', 'png', 'gif', 'bmp'.
-- `label_filename`: (optional, default is False) Whether to use the image's label as its filename.
 
-## Original Bing Image Downloader
-https://github.com/gurugaurav/bing_image_downloader
+This creates `dataset/grizzly bear/Image_0001.jpg` and so on.
 
+## Parameters
 
+| Parameter | Default | Meaning |
+|---|---|---|
+| `label` | required | Search query; also the folder name |
+| `limit` | `100` | Number of new images to save |
+| `output_dir` | `"dataset"` | Where to save |
+| `adult_filter_off` | `True` | Set to `False` to keep Bing's adult filter on |
+| `force_replace` | `False` | Remove this label's earlier images first |
+| `timeout` | `60` | Seconds per request |
+| `filter` | `""` | `line`, `photo`, `clipart`, `gif` or `transparent` |
+| `size` | `""` | `small`, `medium`, `large` or `wallpaper` |
+| `resize_dim` | `None` | `(width, height)`; the aspect ratio is not kept |
+| `file_type` | `None` (any) | `"jpg,png"` or a list; `jpg`, `png`, `gif`, `bmp`, `webp`, `tiff` |
+| `verbose` | `True` | Print progress |
+| `label_filename` | `False` | Save `grizzly_bear_0001.jpg` directly into `output_dir` |
+| `max_stale_pages` | `20` | Give up after this many result pages in a row with no new links |
 
+## How many images you can get
 
+Bing usually repeats the same 35 or so links, and new ones may appear only after hundreds of
+requests. With the default `max_stale_pages` expect about 30 images per query. A larger value can
+find more at the cost of many requests. Several different queries work better.
+
+## Moving from `bing-image-downloader-ext`
+
+```bash
+pip uninstall bing-image-downloader-ext
+```
+
+Change `from bing_image_downloader import downloader` and `downloader.download(...)` to
+`from advanced_bing_image_downloader import download` and `download(...)`.
+The earlier parameters are unchanged. What behaves differently:
+
+- Running again adds new images instead of overwriting; identical images are skipped.
+- `force_replace` with `label_filename=True` removes only that label's images.
+- The file extension and `file_type` follow the image content, not the URL.
+- Characters such as `/` or `:` in a label become `_` in file and folder names.
+- Errors creating the folder raise an exception instead of exiting the program.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pre-commit install
+ruff check . && ruff format --check . && mypy
+pytest --cov          # offline
+pytest -m live        # talks to Bing
+```
+
+Publishing a GitHub release runs the checks and uploads to PyPI.

@@ -4,7 +4,7 @@ import pytest
 from conftest import image_bytes
 from PIL import Image
 
-from bing_image_downloader import downloader
+from advanced_bing_image_downloader import downloader
 
 
 def names(path):
