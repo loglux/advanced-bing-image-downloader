@@ -2,7 +2,7 @@ import re
 import shutil
 from pathlib import Path
 
-from .bing import Bing
+from .bing import Bing, normalise_types
 
 
 def safe_name(label):
@@ -50,14 +50,7 @@ def download(
         image_dir = Path(output_dir, name).absolute()
         prefix = "Image"
 
-    if force_replace and image_dir.is_dir():
-        if label_filename:
-            remove_label_files(image_dir, prefix)
-        else:
-            shutil.rmtree(image_dir)
-    image_dir.mkdir(parents=True, exist_ok=True)
-
-    print(f"[%] Downloading Images to {str(image_dir.absolute())}")
+    # Check every option before anything is removed.
     bing = Bing(
         label,
         limit,
@@ -71,4 +64,14 @@ def download(
         max_stale_pages,
         workers,
     )
-    bing.run(file_type, resize_dim)
+    file_types = normalise_types(file_type)
+
+    if force_replace and image_dir.is_dir():
+        if label_filename:
+            remove_label_files(image_dir, prefix)
+        else:
+            shutil.rmtree(image_dir)
+    image_dir.mkdir(parents=True, exist_ok=True)
+
+    print(f"[%] Downloading Images to {str(image_dir.absolute())}")
+    bing.run(file_types, resize_dim)
