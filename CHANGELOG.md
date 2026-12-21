@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0 (unreleased)
+## 2.1.0 (2026-12-21)
 
 The first release as `advanced-bing-image-downloader`. It continues `bing-image-downloader-ext`
 1.1.6 and includes everything prepared as 2.0.0, which was never published.
