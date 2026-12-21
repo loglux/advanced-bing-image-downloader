@@ -10,7 +10,6 @@ def names(path):
     return sorted(p.name for p in path.iterdir())
 
 
-@pytest.mark.xfail(strict=True, reason="force_replace removes the whole output_dir")
 def test_force_replace_with_label_filename_keeps_other_files(web, tmp_path):
     (tmp_path / "keep.txt").write_text("mine")
     (tmp_path / "black_bear_cub_0001.jpg").write_bytes(b"other label")
@@ -22,7 +21,6 @@ def test_force_replace_with_label_filename_keeps_other_files(web, tmp_path):
     assert names(tmp_path) == ["black_bear_0001.jpg", "black_bear_cub_0001.jpg", "keep.txt"]
 
 
-@pytest.mark.xfail(strict=True, reason="label is used as a path unchanged")
 def test_label_cannot_leave_output_dir(web, tmp_path):
     web.pages = [[web.add("https://example.com/a.jpg")]]
     downloader.download("../escape", limit=1, output_dir=tmp_path / "data")

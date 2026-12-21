@@ -50,7 +50,7 @@ class Bing:
         filter="",
         size="",
         verbose=True,
-        label_filename=False,
+        prefix="Image",
     ):
         self.download_count = 0
         self.label = label
@@ -60,7 +60,7 @@ class Bing:
         self.verbose = verbose
         self.seen = set()
         self.size = size
-        self.use_label_as_filename = label_filename
+        self.prefix = prefix
         assert type(limit) == int, "limit must be integer"
         self.limit = limit
         assert type(timeout) == int, "timeout must be integer"
@@ -153,11 +153,7 @@ class Bing:
                 # Download the image
                 print(f"[%] Downloading Image #{self.download_count} from {link}")
 
-            # determine file name based on the flag
-            if self.use_label_as_filename:
-                file_name = f"{self.label.replace(' ', '_')}_{str(self.download_count).zfill(4)}.{file_type}"
-            else:
-                file_name = f"Image_{str(self.download_count).zfill(4)}.{file_type}"
+            file_name = f"{self.prefix}_{self.download_count:04}.{file_type}"
 
             self.save_image(link, self.output_dir.joinpath(file_name), resize_dim)
 
