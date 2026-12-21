@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.2.0 (unreleased)
+## 2.2.0 (2026-12-21)
 
 ### Added
 - `dataset.csv`: one list of every image and its label in `output_dir` (`save_dataset`,
