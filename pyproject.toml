@@ -32,6 +32,7 @@ advanced-bing = "advanced_bing_image_downloader.cli:main"
 
 [project.urls]
 Repository = "https://github.com/loglux/advanced-bing-image-downloader"
+Changelog = "https://github.com/loglux/advanced-bing-image-downloader/blob/master/CHANGELOG.md"
 
 [tool.setuptools]
 packages = ["advanced_bing_image_downloader"]
