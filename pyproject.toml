@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bing_image_downloader_ext"
+version = "1.1.6"
+description = "Bulk image downloader for Bing with resizing, size filters and file type filters"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Loglux" }]
+requires-python = ">=3.10"
+dependencies = ["Pillow>=9.1"]
+
+[project.optional-dependencies]
+dev = ["build", "mypy", "pre-commit", "pytest", "pytest-cov", "ruff", "twine"]
+
+[project.urls]
+Repository = "https://github.com/loglux/bing_image_downloader"
+
+[tool.setuptools]
+packages = ["bing_image_downloader"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "PT"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-m 'not live' --strict-markers"
+markers = ["live: talks to the real Bing (run with: pytest -m live)"]
+
+[tool.coverage.run]
+source_pkgs = ["bing_image_downloader"]
+branch = true
+
+[tool.mypy]
+files = ["bing_image_downloader", "tests"]
