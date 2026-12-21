@@ -42,7 +42,6 @@ def test_stops_when_no_new_links(web, tmp_path):
 
 
 @pytest.mark.parametrize("file_type", ["jpg", "JPG, png", ["jpeg"]])
-@pytest.mark.xfail(reason="file_type is matched against the URL tail")
 def test_file_type_uses_real_format(web, tmp_path, file_type):
     web.pages = [
         [
@@ -66,7 +65,6 @@ def test_second_run_adds_files(web, tmp_path):
     assert (tmp_path / "x" / "Image_0001.jpg").read_bytes() == first
 
 
-@pytest.mark.xfail(strict=True, reason="failed resize leaves the file behind")
 def test_failed_resize_leaves_nothing(web, tmp_path):
     web.pages = [[web.add("https://example.com/a.jpg")]]
     downloader.download("x", limit=1, output_dir=tmp_path, resize_dim=(0, 0))

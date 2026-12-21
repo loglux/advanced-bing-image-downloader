@@ -1,8 +1,6 @@
 import html
 import io
-import posixpath
 import re
-import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -27,6 +25,34 @@ EXTENSIONS = {
     "WEBP": "webp",
     "TIFF": "tiff",
 }
+
+
+TYPE_ALIASES = {"jpeg": "jpg", "jpe": "jpg", "jfif": "jpg", "tif": "tiff"}
+
+
+def normalise_types(file_types):
+    """Accept "jpg,png" or a list; return a set of extensions, or None for any type."""
+    if not file_types:
+        return None
+    if isinstance(file_types, str):
+        file_types = file_types.split(",")
+    names = {str(t).strip().lower().lstrip(".") for t in file_types} - {""}
+    names = {TYPE_ALIASES.get(name, name) for name in names}
+    unknown = names - set(EXTENSIONS.values())
+    if unknown:
+        raise ValueError(f"Unknown file types: {', '.join(sorted(unknown))}")
+    return names or None
+
+
+def resize_image(data, image_format, dimensions):
+    with Image.open(io.BytesIO(data)) as image:
+        if image.mode in ("P", "1"):
+            image = image.convert("RGBA" if image_format != "JPEG" else "RGB")
+        buffer = io.BytesIO()
+        image.resize(dimensions, Image.Resampling.LANCZOS).save(
+            buffer, "JPEG" if image_format == "MPO" else image_format
+        )
+    return buffer.getvalue()
 
 
 def detect_format(data):
@@ -101,74 +127,36 @@ class Bing:
         link = html.unescape(link)
         return urllib.parse.quote(link, safe=":/?#[]@!$&'()*+,;=%-._~")
 
-    def save_image(self, link, file_path, resize_dim=None):
+    def fetch_image(self, link, resize_dim=None):
+        """Download one image; return (data, extension) as they will be saved."""
         if urllib.parse.urlsplit(link).scheme not in ("http", "https"):
             raise ValueError(f"Not a web link: {link}")
-        try:
-            request = urllib.request.Request(link, None, self.headers)
-            response = urllib.request.urlopen(request, timeout=self.timeout)
-        except urllib.error.HTTPError as e:
-            # The server couldn't fulfill the request (i.e., a 404 or 500 error)
-            print(f"HTTPError: {e.code}, link: {link}")
-            raise
-        except urllib.error.URLError as e:
-            # Failed to reach the server (i.e., the server is down or the URL is incorrect)
-            print(f"URLError: {e.reason}, link: {link}")
-            raise
-        else:
-            # If there were no errors, then proceed to saving the image
-            image = response.read()
-            if not detect_format(image):
-                print(f"[Error]Invalid image, not saving {link}\n")
-                raise ValueError(f"Invalid image, not saving {link}\n")
-            with open(str(file_path), "wb") as f:
-                f.write(image)
-            if resize_dim:
-                img = Image.open(file_path)
-                img = img.resize(resize_dim, Image.LANCZOS)
-                img.save(file_path)
+        request = urllib.request.Request(link, None, self.headers)
+        data = urllib.request.urlopen(request, timeout=self.timeout).read()
+        image_format = detect_format(data)
+        if not image_format:
+            raise ValueError("Not a supported image")
+        if resize_dim:
+            data = resize_image(data, image_format, resize_dim)
+        return data, EXTENSIONS[image_format]
 
     def download_image(self, link, resize_dim=None, file_types=None):
-        if file_types:
-            current_file_type = link.split(".")[-1].lower()
-            if current_file_type not in file_types:
-                return  # skip this image, as it doesn't match the desired file types
-        self.download_count += 1
-        # Get the image link
+        if self.verbose:
+            print(f"[%] Downloading Image #{self.download_count + 1} from {link}")
         try:
-            path = urllib.parse.urlsplit(link).path
-            filename = posixpath.basename(path).split("?")[0]
-            file_type = filename.split(".")[-1]
-            if file_type.lower() not in [
-                "jpe",
-                "jpeg",
-                "jfif",
-                "exif",
-                "tiff",
-                "gif",
-                "bmp",
-                "png",
-                "webp",
-                "jpg",
-            ]:
-                file_type = "jpg"
-
-            if self.verbose:
-                # Download the image
-                print(f"[%] Downloading Image #{self.download_count} from {link}")
-
-            file_name = f"{self.prefix}_{self.download_count:04}.{file_type}"
-
-            self.save_image(link, self.output_dir.joinpath(file_name), resize_dim)
-
+            data, extension = self.fetch_image(link, resize_dim)
+            if file_types and extension not in file_types:
+                return
+            file_name = f"{self.prefix}_{self.download_count + 1:04}.{extension}"
+            self.output_dir.joinpath(file_name).write_bytes(data)
+            self.download_count += 1
             if self.verbose:
                 print("[%] File Downloaded !\n")
-
         except Exception as e:
-            self.download_count -= 1
             print(f"[!] Issue getting: {link}\n[!] Error:: {e}")
 
     def run(self, file_types=None, resize_dim=None):
+        file_types = normalise_types(file_types)
         stale_pages = 0
         while self.download_count < self.limit:
             if self.verbose:
