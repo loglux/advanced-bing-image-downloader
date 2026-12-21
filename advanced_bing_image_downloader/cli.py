@@ -35,6 +35,7 @@ def build_parser():
     add("--resize-mode", choices=RESIZE_MODES, default="stretch")
     add("--similar", type=int, metavar="0-64", dest="similar_distance", help="skip near copies")
     add("--sources", action="store_true", dest="save_sources", help="write sources.csv")
+    add("--dataset-file", action="store_true", dest="save_dataset", help="list all in dataset.csv")
     add("--label-filename", action="store_true", help="name files after the label")
     add("--force-replace", action="store_true", help="remove this label's earlier images")
     add("--adult-filter", action="store_true", help="keep Bing's adult filter on")
