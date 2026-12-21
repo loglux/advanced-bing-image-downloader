@@ -53,7 +53,6 @@ def test_file_type_uses_real_format(web, tmp_path, file_type):
     assert names(tmp_path / "x") == ["Image_0001.jpg"]
 
 
-@pytest.mark.xfail(strict=True, reason="a second run overwrites the first")
 def test_second_run_adds_files(web, tmp_path):
     web.pages = [[web.add("https://example.com/a.jpg")]]
     downloader.download("x", limit=1, output_dir=tmp_path)

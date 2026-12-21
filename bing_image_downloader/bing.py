@@ -1,3 +1,4 @@
+import hashlib
 import html
 import io
 import re
@@ -86,6 +87,8 @@ class Bing:
         self.filter = filter
         self.verbose = verbose
         self.seen = set()
+        self.next_number = 1
+        self.digests = set()
         self.size = size
         self.prefix = prefix
         if max_stale_pages < 1:
@@ -127,6 +130,15 @@ class Bing:
         link = html.unescape(link)
         return urllib.parse.quote(link, safe=":/?#[]@!$&'()*+,;=%-._~")
 
+    def scan_existing(self):
+        """Next free file number and digests of the images already saved under this prefix."""
+        own = re.compile(re.escape(self.prefix) + r"_(\d{4,})\.\w+")
+        for path in self.output_dir.iterdir():
+            match = own.fullmatch(path.name)
+            if match and path.is_file():
+                self.next_number = max(self.next_number, int(match[1]) + 1)
+                self.digests.add(hashlib.sha256(path.read_bytes()).digest())
+
     def fetch_image(self, link, resize_dim=None):
         """Download one image; return (data, extension) as they will be saved."""
         if urllib.parse.urlsplit(link).scheme not in ("http", "https"):
@@ -147,8 +159,14 @@ class Bing:
             data, extension = self.fetch_image(link, resize_dim)
             if file_types and extension not in file_types:
                 return
-            file_name = f"{self.prefix}_{self.download_count + 1:04}.{extension}"
-            self.output_dir.joinpath(file_name).write_bytes(data)
+            digest = hashlib.sha256(data).digest()
+            if digest in self.digests:
+                return
+            file_name = f"{self.prefix}_{self.next_number:04}.{extension}"
+            with open(self.output_dir.joinpath(file_name), "xb") as f:
+                f.write(data)
+            self.digests.add(digest)
+            self.next_number += 1
             self.download_count += 1
             if self.verbose:
                 print("[%] File Downloaded !\n")
@@ -157,6 +175,7 @@ class Bing:
 
     def run(self, file_types=None, resize_dim=None):
         file_types = normalise_types(file_types)
+        self.scan_existing()
         stale_pages = 0
         while self.download_count < self.limit:
             if self.verbose:
