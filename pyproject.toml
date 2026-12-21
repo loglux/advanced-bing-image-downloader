@@ -27,6 +27,9 @@ keywords = ["bing", "images", "scraping", "image download", "dataset"]
 [project.optional-dependencies]
 dev = ["build", "mypy", "pre-commit", "pytest", "pytest-cov", "ruff", "twine"]
 
+[project.scripts]
+advanced-bing = "advanced_bing_image_downloader.cli:main"
+
 [project.urls]
 Repository = "https://github.com/loglux/advanced-bing-image-downloader"
 

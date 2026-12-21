@@ -49,12 +49,50 @@ This creates `dataset/grizzly bear/Image_0001.jpg` and so on.
 | `timeout` | `60` | Seconds per request |
 | `filter` | `""` | `line`, `photo`, `clipart`, `gif` or `transparent` |
 | `size` | `""` | `small`, `medium`, `large` or `wallpaper` |
-| `resize_dim` | `None` | `(width, height)`; the aspect ratio is not kept |
+| `resize_dim` | `None` | `(width, height)`, see `resize_mode` |
 | `file_type` | `None` (any) | `"jpg,png"` or a list; `jpg`, `png`, `gif`, `bmp`, `webp`, `tiff` |
 | `verbose` | `True` | Print progress |
 | `label_filename` | `False` | Save `grizzly_bear_0001.jpg` directly into `output_dir` |
 | `workers` | `8` | Images downloaded at the same time |
+| `queries` | `None` | Searches to run for this label instead of the label itself |
+| `license` | `None` | `public_domain`, `creative_commons`, `share`, `share_commercially`, `modify`, `modify_commercially` |
+| `min_size` | `None` | `(width, height)`; smaller originals are skipped |
+| `resize_mode` | `"stretch"` | `stretch` distorts, `crop` cuts the edges, `pad` adds bars |
+| `similar_distance` | `None` | Skip near copies; `0` to `64`, try `4` |
+| `save_sources` | `False` | Record file, query and URL in `sources.csv` |
 | `max_stale_pages` | `3` | Give up after this many result pages in a row with no new links |
+
+`download()` returns the list of files it saved.
+
+## A dataset from several searches
+
+```python
+saved = download(
+    "grizzly",
+    queries=["grizzly bear", "grizzly bear fishing", "grizzly cub"],
+    limit=300,
+    size="large",
+    min_size=(400, 400),
+    similar_distance=4,
+    resize_dim=(224, 224),
+    resize_mode="crop",
+    save_sources=True,
+)
+print(len(saved))
+```
+
+The `license` filter relies on how Bing classifies each image. Check the source before you reuse
+a picture; `sources.csv` tells you where it came from.
+
+## Command line
+
+```bash
+advanced-bing "grizzly bear" --limit 30 --size large --resize 224x224 --resize-mode crop
+advanced-bing --help
+```
+
+Messages go through the `logging` logger `advanced_bing_image_downloader`. If your program has not
+configured logging, progress is printed to stdout; `verbose=False` turns it off.
 
 ## How many images you can get
 
